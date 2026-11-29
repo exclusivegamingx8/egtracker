@@ -182,7 +182,7 @@ var API="https://egtracker-api.exclusivegaming-x8.workers.dev/";
 var tx='fetch';
 function postRaw(f,args,again){
   var ac=window.AbortController?new AbortController():null,t=ac?setTimeout(function(){ac.abort()},45000):0;
-  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({f:f,a:args||[],pin:store.get('eg_pin')||''}),credentials:'omit',signal:ac?ac.signal:undefined})
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({f:f,a:args||[],pin:store.get('egk_pin')||''}),credentials:'omit',signal:ac?ac.signal:undefined})
     .then(function(r){clearTimeout(t);return r.text().then(function(x){var j=null;try{j=JSON.parse(x)}catch(e){}
         if(j&&typeof j.ok==='boolean')return j;
         // Not our answer (a network hiccup in between): nothing ran, so one more try is safe.
@@ -194,7 +194,7 @@ function postRaw(f,args,again){
 function call(f,args,read){
   var go=function(){return postRaw(f,args).then(function(j){
     if(!j.ok){
-      if(j.code==='PIN'){store.set('eg_pin','');showGate(j.e)}
+      if(j.code==='PIN'){store.set('egk_pin','');showGate(j.e)}
       else if(j.code==='PIN_LOCKED')showGate(j.e);
       var e=new Error(j.e||'Server error');e.code=j.code;throw e;
     }
@@ -289,7 +289,7 @@ $('gateForm').onsubmit=function(e){
   if(!name){$('gMsg').textContent='Pick your name.';$('gName').focus();return}
   if(!pin){$('gMsg').textContent='Enter the team PIN.';$('gPin').focus();return}
   $('gGo').disabled=true;$('gMsg').textContent='';
-  store.set('eg_pin',pin);
+  store.set('egk_pin',pin);
   call('egCheck',[name]).then(function(r){
     $('gGo').disabled=false;
     if(!r||!r.known){$('gMsg').textContent='That name is not on the team list. Pick it again.';return}
@@ -300,7 +300,7 @@ $('gateForm').onsubmit=function(e){
     boot();
   },function(err){
     $('gGo').disabled=false;
-    if(err&&err.code==='PIN')store.set('eg_pin','');
+    if(err&&err.code==='PIN')store.set('egk_pin','');
     $('gMsg').textContent=(err&&err.message)||'Could not check the PIN. Try again.';
     $('gPin').select();
   });
@@ -318,7 +318,7 @@ function boot(){
   call('egPeople',[],true).then(function(list){people=list||[];var me=EG.me();if(me&&!people.some(function(p){return p.name===me})){store.set('eg_me','');paintMe();showGate('Your name is no longer on the team list. Pick your name again.')}},function(){});
 }
 applyTheme();paintMe();
-if(EG.me()&&store.get('eg_pin'))boot();else showGate();
+if(EG.me()&&store.get('egk_pin'))boot();else showGate();
 })();
 </script>
 </body>
