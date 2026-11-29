@@ -194,9 +194,16 @@ function postRaw(f,args,again){
 }
 /* read=true: safe to repeat, so a read that could not connect is tried once more. */
 function call(f,args,read){
+  // Without a saved PIN only the name list and the PIN check itself can be asked for.
+  if(!store.get('egk_pin')&&f!=='egPeople'&&f!=='egCheck'){showGate();var n=new Error('Enter the team PIN.');n.code='PIN';return Promise.reject(n)}
   var go=function(){return postRaw(f,args).then(function(j){
     if(!j.ok){
-      if(j.code==='PIN'){var had=!!store.get('egk_pin')&&!gateOpen;store.set('egk_pin','');showGate(had?'The team PIN was changed. Enter the current team PIN.':j.e)}
+      if(j.code==='PIN'){
+        // The first refusal explains; later ones (other pages loading) must not overwrite that message.
+        if(f==='egCheck')showGate(j.e);
+        else if(!gateOpen){var had=!!store.get('egk_pin');store.set('egk_pin','');showGate(had?'The team PIN was changed. Enter the current team PIN.':j.e)}
+        else store.set('egk_pin','');
+      }
       else if(j.code==='PIN_LOCKED')showGate(j.e);
       var e=new Error(j.e||'Server error');e.code=j.code;throw e;
     }
@@ -279,7 +286,7 @@ function fillGate(list){
     people.map(function(p){return '<option'+(p.name===cur?' selected':'')+'>'+esc(p.name)+'</option>'}).join('');
 }
 function showGate(msg){
-  $('gMsg').textContent=msg||'';
+  if(msg!=null||!gateOpen)$('gMsg').textContent=msg||'';
   if(gateOpen)return;
   gateOpen=true;$('gate').hidden=false;
   if(!people.length)call('egPeople',[],true).then(fillGate,function(){fillGate([])});else fillGate(people);
